@@ -1,78 +1,153 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+"use client";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { useState } from "react";
 
 export default function Home() {
+  const [todos, setTodos] = useState([]);
+  const [text, setText] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [filter, setFilter] = useState("todo");
+  const [search, setSearch] = useState("");
+
+  const addTodo = () => {
+    if (!text.trim()) return;
+
+    if (editingId !== null) {
+      // Update existing
+      setTodos(
+        todos.map(t =>
+          t.id === editingId ? { ...t, text } : t
+        )
+      );
+      setEditingId(null);
+    } else {
+      // Create new
+      setTodos([
+        ...todos,
+        { id: Date.now(), text, completed: false }
+      ]);
+    }
+
+    setText("");
+  };
+
+  const deleteTodo = id => {
+    setTodos(todos.filter(t => t.id !== id));
+  };
+
+  const toggleComplete = id => {
+    setTodos(
+      todos.map(t =>
+        t.id === id ? { ...t, completed: !t.completed } : t
+      )
+    );
+  };
+
+  const startEdit = todo => {
+    setEditingId(todo.id);
+    setText(todo.text);
+  };
+
+  const filteredTodos = todos.filter(t => {
+    if (filter === "todo" && t.completed) return false;
+    if (filter === "completed" && !t.completed) return false;
+    if (!t.text.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="max-w-xl mx-auto mt-10 p-6 bg-white dark:bg-neutral-900 shadow-lg rounded-lg">
+      <h1 className="text-3xl font-bold text-center mb-6">To-Do App</h1>
+
+      {/* Search */}
+      <input
+        className="w-full p-2 mb-4 border rounded dark:bg-neutral-800 dark:border-neutral-700"
+        placeholder="Search tasks..."
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+      />
+
+      {/* Add / Update */}
+      <div className="flex gap-2 mb-4">
+        <input
+          className="flex-1 p-2 border rounded dark:bg-neutral-800 dark:border-neutral-700"
+          placeholder="Enter task..."
+          value={text}
+          onChange={e => setText(e.target.value)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <button
+          onClick={addTodo}
+          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
+        >
+          {editingId ? "Update" : "Add"}
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 mb-6">
+        <button
+          onClick={() => setFilter("todo")}
+          className={`px-4 py-2 rounded ${
+            filter === "todo"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-200 dark:bg-neutral-700"
+          }`}
+        >
+          To Do
+        </button>
+
+        <button
+          onClick={() => setFilter("completed")}
+          className={`px-4 py-2 rounded ${
+            filter === "completed"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-200 dark:bg-neutral-700"
+          }`}
+        >
+          Completed
+        </button>
+      </div>
+
+      {/* Todo List */}
+      <div className="space-y-3">
+        {filteredTodos.map(todo => (
+          <div
+            key={todo.id}
+            className="flex justify-between items-center p-3 border rounded dark:bg-neutral-800 dark:border-neutral-700"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+            <span
+              className={`${todo.completed ? "line-through text-gray-500" : ""}`}
+            >
+              {todo.text}
+            </span>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => startEdit(todo)}
+                className="px-2 py-1 text-sm bg-yellow-500 hover:bg-yellow-600 text-white rounded"
+              >
+                Edit
+              </button>
+              <button
+                onClick={() => deleteTodo(todo.id)}
+                className="px-2 py-1 text-sm bg-red-600 hover:bg-red-700 text-white rounded"
+              >
+                Delete
+              </button>
+              <button
+                onClick={() => toggleComplete(todo.id)}
+                className="px-2 py-1 text-sm bg-green-600 hover:bg-green-700 text-white rounded"
+              >
+                {todo.completed ? "Undo" : "Done"}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {filteredTodos.length === 0 && (
+        <p className="text-center text-gray-500 mt-6">No tasks found.</p>
+      )}
     </div>
   );
 }
